@@ -93,7 +93,8 @@ export default async (req) => {
 
     // Lightweight "signal" rows (traffic source, or a volunteered email) go to a
     // separate "Signals" tab so they never collide with the Sheet1 session columns.
-    // Signals tab header: timestamp | sessionId | reviewer | kind | referrer | utm | email
+    // Signals tab header: timestamp | sessionId | reviewer | kind | referrer | utm | email | value | detail
+    // kind = source | email | out_of_scope | referral | rating | comment
     if (body.type === "signal") {
       const srow = [
         body.timestamp || new Date().toISOString(),
@@ -103,10 +104,12 @@ export default async (req) => {
         body.referrer || "",
         body.utm || "",
         body.email || "",
+        String(body.value ?? "").slice(0, 200),
+        String(body.detail || "").slice(0, 1000),
       ];
       await sheets.spreadsheets.values.append({
         spreadsheetId: sheetId,
-        range: "Signals!A:G",
+        range: "Signals!A:I",
         valueInputOption: "RAW",
         insertDataOption: "INSERT_ROWS",
         requestBody: { values: [srow] },
