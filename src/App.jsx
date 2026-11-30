@@ -36,6 +36,95 @@ const feasibilityChipStyle = (f) => {
 const COBALT_EMAIL = "clark@cobaltcollective.org";
 // Booking link used only on the third-party causal-study priority card.
 const COBALT_CALENDLY = "https://calendly.com/clark-cobaltcollective";
+
+// "How did you hear about us?" — required on the email gate. followUp = optional detail prompt.
+const HEARD_FROM_OPTIONS = [
+  { value: "team", label: "A Cobalt team member" },
+  { value: "colleague", label: "A colleague or another organization", followUp: "Who referred you? (optional)" },
+  { value: "funder", label: "An investor or funder", followUp: "Which investor or funder? (optional)" },
+  { value: "program", label: "An accelerator, incubator, or program", followUp: "Which program? (optional)" },
+  { value: "event", label: "An event or presentation" },
+  { value: "social", label: "LinkedIn or other social media" },
+  { value: "search", label: "Web search" },
+  { value: "other", label: "Other", followUp: "Please tell us (optional)" },
+];
+
+// Usefulness rating on the results page (fully labeled 5-point scale; stacked).
+const USEFULNESS_OPTIONS = [
+  { value: 1, label: "Not at all useful" },
+  { value: 2, label: "Slightly useful" },
+  { value: 3, label: "Moderately useful" },
+  { value: 4, label: "Very useful" },
+  { value: 5, label: "Extremely useful" },
+];
+
+function UsefulnessCard({ onFeedback }) {
+  const [rating, setRating] = useState(null);
+  const [comment, setComment] = useState("");
+  const [sent, setSent] = useState(false);
+  const pick = (v) => {
+    setRating(v);
+    setSent(false);
+    onFeedback?.("rating", v); // saved on click — the comment is extra
+  };
+  const send = () => {
+    const c = comment.trim();
+    if (c) onFeedback?.("comment", rating, c);
+    setSent(true);
+  };
+  return (
+    <div className="rounded-xl border border-slate-200 p-4">
+      <div className="text-[14px] font-semibold" style={{ color: INK }}>How useful was this conversation and plan for your work?</div>
+      <div role="radiogroup" aria-label="Usefulness rating" className="mt-3 flex flex-col gap-1.5">
+        {USEFULNESS_OPTIONS.map((o) => {
+          const on = rating === o.value;
+          return (
+            <button
+              key={o.value}
+              role="radio"
+              aria-checked={on}
+              onClick={() => pick(o.value)}
+              className="w-full text-left rounded-lg border px-3 py-2 text-[13px] transition-colors"
+              style={on
+                ? { borderColor: COBALT, background: "#EFF4FF", color: "#1D4ED8", fontWeight: 600 }
+                : { borderColor: "#E2E8F0", background: "white", color: "#374151" }}
+            >
+              <span className="inline-block w-4" aria-hidden="true">{on ? "✓" : ""}</span>{o.label}
+            </button>
+          );
+        })}
+      </div>
+      {rating !== null && !sent && (
+        <div className="mt-3">
+          <label className="block text-[12px] mb-1.5" style={{ color: "#4B5563" }}>
+            What's one thing that would have made this more useful? <span style={{ color: "#9CA3AF" }}>(optional)</span>
+          </label>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            rows={2}
+            maxLength={1000}
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] resize-none focus:outline-none focus:ring-2"
+            style={{ color: INK }}
+          />
+          <div className="mt-1.5 flex items-center justify-between">
+            <span className="text-[11px]" style={{ color: "#15803D" }}>✓ Rating saved</span>
+            <button
+              onClick={send}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg text-white"
+              style={{ background: COBALT }}
+            >
+              Send
+            </button>
+          </div>
+        </div>
+      )}
+      {sent && (
+        <p className="mt-3 text-[13px]" style={{ color: "#15803D" }}>Thanks — this helps us improve the guide.</p>
+      )}
+    </div>
+  );
+}
 // Optional voice input — feature-detected (Chrome/Edge), mic-gated, off by default.
 const SpeechRecognitionImpl = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 // Optional on-demand read-aloud (accessibility) — feature-detected browser speech synthesis.
@@ -396,7 +485,7 @@ function AiOutputCard({ ai }) {
   );
 }
 
-function Deliverable({ d, onEmailSubmit, messages = [] }) {
+function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState({ 0: true }); // which opportunity cards are open (screen-only); top card open by default
   const toggle = (i) => setExpanded((e) => ({ ...e, [i]: !e[i] }));
@@ -948,6 +1037,8 @@ function Deliverable({ d, onEmailSubmit, messages = [] }) {
         </div>
       </div>
 
+      <UsefulnessCard onFeedback={onFeedback} />
+
       {!d.causalStudy?.isTopPriority && (
       <div className="rounded-xl p-4" style={{ background: "#EFF4FF" }}>
         <div className="text-[15px] font-bold" style={{ color: INK }}>Get help turning this plan into reality</div>
@@ -1127,6 +1218,8 @@ export default function App() {
   const [nameInput, setNameInput] = useState("");
   const [emailInput, setEmailInput] = useState("");   // email gate
   const [tosAccepted, setTosAccepted] = useState(false);
+  const [heardFrom, setHeardFrom] = useState("");       // required: how they heard about Cobalt
+  const [heardDetail, setHeardDetail] = useState("");   // optional follow-up (who / which)
   const [gateStep, setGateStep] = useState("form");   // "form" -> "code"
   // Direct link (e.g. discovery.cobaltcollective.org/?start) skips the two-card chooser
   // and opens the sign-in step — for sharing the app on its own with reviewers/partners.
@@ -1241,11 +1334,13 @@ export default function App() {
           type: "signal",
           kind,
           sessionId,
-          reviewer,
+          reviewer: extra.reviewer ?? reviewer,
           timestamp: new Date().toISOString(),
           referrer: meta.referrer,
           utm: meta.utm,
           email: extra.email || "",
+          value: extra.value ?? "",
+          detail: extra.detail || "",
         }),
       });
     } catch (e) {
@@ -1253,10 +1348,11 @@ export default function App() {
     }
   };
   const saveEmail = (email) => saveSignal("email", { email });
+  const saveFeedback = (kind, value, detail = "") => saveSignal(kind, { value, detail });
 
   // --- Email gate: request a 6-digit code, then verify it for a token. ---
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const gateReady = EMAIL_RE.test(emailInput.trim()) && nameInput.trim() && tosAccepted;
+  const gateReady = EMAIL_RE.test(emailInput.trim()) && nameInput.trim() && heardFrom && tosAccepted;
 
   const requestCode = async () => {
     if (!gateReady || gateBusy) return;
@@ -1292,6 +1388,14 @@ export default function App() {
       AUTH_TOKEN = data.token;              // gate passed — token now sent on every call
       setReviewer(nameInput.trim());
       setStarted(true);
+      // Referral answer can only be written once the token exists (save-session requires it).
+      const src = HEARD_FROM_OPTIONS.find((o) => o.value === heardFrom);
+      saveSignal("referral", {
+        reviewer: nameInput.trim(),
+        email: emailInput.trim(),
+        value: src ? src.label : heardFrom,
+        detail: src?.followUp ? heardDetail.trim() : "",
+      });
     } catch (e) {
       setGateError(e.message || "Verification failed. Try again.");
     } finally {
@@ -1463,6 +1567,28 @@ export default function App() {
                       className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[14px] text-center focus:outline-none focus:ring-2"
                       style={{ color: INK }}
                     />
+                    <select
+                      value={heardFrom}
+                      onChange={(e) => { setHeardFrom(e.target.value); setHeardDetail(""); }}
+                      aria-label="How did you hear about us?"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[14px] text-center bg-white focus:outline-none focus:ring-2"
+                      style={{ color: heardFrom ? INK : "#9CA3AF" }}
+                    >
+                      <option value="" disabled>How did you hear about us?</option>
+                      {HEARD_FROM_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value} style={{ color: INK }}>{o.label}</option>
+                      ))}
+                    </select>
+                    {HEARD_FROM_OPTIONS.find((o) => o.value === heardFrom)?.followUp && (
+                      <input
+                        value={heardDetail}
+                        onChange={(e) => setHeardDetail(e.target.value)}
+                        maxLength={200}
+                        placeholder={HEARD_FROM_OPTIONS.find((o) => o.value === heardFrom).followUp}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[14px] text-center focus:outline-none focus:ring-2"
+                        style={{ color: INK }}
+                      />
+                    )}
                     <label className="flex items-start gap-2 text-left text-[11px] leading-snug px-1" style={{ color: "#6B7280" }}>
                       <input type="checkbox" checked={tosAccepted} onChange={(e) => setTosAccepted(e.target.checked)} className="mt-0.5" />
                       <span>
@@ -1607,7 +1733,7 @@ export default function App() {
             </div>
           )}
 
-          {deliverable && <div ref={deliverableRef}><ErrorBoundary onRetry={generate}><Deliverable d={deliverable} onEmailSubmit={saveEmail} messages={messages} /></ErrorBoundary></div>}
+          {deliverable && <div ref={deliverableRef}><ErrorBoundary onRetry={generate}><Deliverable d={deliverable} onEmailSubmit={saveEmail} onFeedback={saveFeedback} messages={messages} /></ErrorBoundary></div>}
 
           {error && <div className="text-center text-xs" style={{ color: AMBER }}>{error}</div>}
         </div>
