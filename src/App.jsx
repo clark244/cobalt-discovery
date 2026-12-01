@@ -36,6 +36,9 @@ const feasibilityChipStyle = (f) => {
 const COBALT_EMAIL = "clark@cobaltcollective.org";
 // Booking link used only on the third-party causal-study priority card.
 const COBALT_CALENDLY = "https://calendly.com/clark-cobaltcollective";
+// "Working with Cobalt Collective" one-pager (venture version). Replace the file
+// in public/ to update it — the URL stays the same.
+const ONE_PAGER_URL = "/working-with-cobalt.pdf";
 
 // "How did you hear about us?" — required on the email gate. followUp = optional detail prompt.
 const HEARD_FROM_OPTIONS = [
@@ -844,6 +847,10 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
             📅 Book a 30-minute study scoping call
           </a>
           <p className="text-[12px] mt-2" style={{ color: "#4B5563" }}>Cobalt will help you scope the study and choose an evaluator. This is different work from the internal measurement below.</p>
+          <p className="text-[11px] mt-2" style={{ color: "#6B7280" }}>
+            Curious what comes next?{" "}
+            <a href={ONE_PAGER_URL} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: COBALT }}>See how Cobalt support works →</a>
+          </p>
         </div>
       )}
       <div>
@@ -1056,6 +1063,10 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
         </a>
         <p className="text-[12px] mt-3" style={{ color: "#4B5563" }}>
           Book a short call — a member of the Cobalt team will help you turn this into a plan. No cost, no obligation.
+        </p>
+        <p className="text-[11px] mt-2" style={{ color: "#6B7280" }}>
+          Curious what comes next?{" "}
+          <a href={ONE_PAGER_URL} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: COBALT }}>See how Cobalt support works →</a>
         </p>
       </div>
       )}
@@ -1520,9 +1531,14 @@ export default function App() {
                     <button onClick={() => setLandingView("subscribe")} className="mt-3 px-4 py-2 rounded-xl text-sm font-semibold border" style={{ color: COBALT, borderColor: "#BFDBFE", background: "white" }}>Subscribe</button>
                   </div>
                 </div>
-                <button onClick={() => setLandingView("message")} className="mt-4 text-[12px] underline" style={{ color: COBALT }}>
-                  Have a question? Send us a message →
-                </button>
+                <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12px]">
+                  <a href={ONE_PAGER_URL} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: COBALT }}>
+                    How we work with organizations (PDF)
+                  </a>
+                  <button onClick={() => setLandingView("message")} className="underline" style={{ color: COBALT }}>
+                    Have a question? Send us a message →
+                  </button>
+                </div>
               </>
             )}
             {(landingView === "subscribe" || landingView === "message") && (
