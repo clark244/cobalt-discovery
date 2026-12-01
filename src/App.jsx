@@ -1535,7 +1535,7 @@ export default function App() {
                 <div className="mt-4 w-full max-w-md grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
                   <div className="rounded-xl border-2 p-4 flex flex-col" style={{ borderColor: COBALT, background: "#F3F3FC" }}>
                     <div className="font-display text-[16px] font-medium" style={{ color: NAVY }}>Map your impact</div>
-                    <p className="mt-1 text-[12px] leading-snug flex-1" style={{ color: "#4B5563" }}>A free, 10-minute guided conversation. Walk away with a draft impact model and a measurement plan.</p>
+                    <p className="mt-1 text-[12px] leading-snug flex-1" style={{ color: "#4B5563" }}>A free, guided conversation. Walk away with a draft impact model and a measurement plan.</p>
                     <button onClick={() => setLandingView("gate")} className="mt-3 px-4 py-2 rounded-xl text-white text-sm font-semibold" style={{ background: COBALT }}>Start →</button>
                   </div>
                   <div className="rounded-xl border-2 border-slate-200 p-4 flex flex-col">
@@ -1565,7 +1565,7 @@ export default function App() {
             {landingView === "gate" && (
               <>
                 <p className="mt-3 text-sm max-w-md" style={{ color: "#4B5563" }}>
-                  Complete a free, 10-minute guided conversation designed for early-stage education, health, and workforce teams. Talk through how your solution works, and walk away with a plan you can keep, with no obligations.
+                  Complete a free, guided conversation designed for early-stage education, health, and workforce teams. Talk through how your solution works, and walk away with a plan you can keep, with no obligations.
                 </p>
                 <div className="mt-4 w-full max-w-sm text-left rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                   <div className="text-[11px] font-semibold uppercase tracking-wide mb-1.5" style={{ color: COBALT }}>What you'll walk away with</div>
