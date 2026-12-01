@@ -2,20 +2,22 @@ import React, { useState, useRef, useEffect } from "react";
 import { jsPDF } from "jspdf";
 
 // ── Cobalt design system ──
-const COBALT = "#3B82F6";
-const INK = "#1F2937";
-const AMBER = "#D97706";
+const COBALT = "#1D2EFB"; // brand Cobalt Blue
+const INK = "#25212A"; // brand Charcoal (body text)
+const NAVY = "#000975"; // brand navy (headings)
+const AMBER = "#E79A27"; // brand Amber (fills, borders, dots)
+const AMBER_TEXT = "#9D620C"; // Amber shade 2: readable as text on white
 // Impact chip color-coding: single-hue cobalt intensity ramp (high -> low).
 // Values arrive from the model at runtime, so this is case-insensitive with a medium fallback.
 const impactChipStyle = (level) => {
   switch (String(level || "").toLowerCase()) {
     case "high":
-      return { color: "#1D4ED8", backgroundColor: "#DBEAFE", borderColor: "#60A5FA" };
+      return { color: "#000DA8", backgroundColor: "#E1E3F9", borderColor: "#5763F5" };
     case "low":
       return { color: "#6B7280", borderColor: "#D1D5DB" };
     case "medium":
     default:
-      return { color: "#3B82F6", backgroundColor: "#F4F8FE", borderColor: "#BFDBFE" };
+      return { color: "#3B82F6", backgroundColor: "#F3F3FC", borderColor: "#C2C6F5" };
   }
 };
 // What has to exist before an opportunity can start. Green = start today;
@@ -89,7 +91,7 @@ function UsefulnessCard({ onFeedback }) {
               onClick={() => pick(o.value)}
               className="w-full text-left rounded-lg border px-3 py-2 text-[13px] transition-colors"
               style={on
-                ? { borderColor: COBALT, background: "#EFF4FF", color: "#1D4ED8", fontWeight: 600 }
+                ? { borderColor: COBALT, background: "#E1E3F9", color: "#000DA8", fontWeight: 600 }
                 : { borderColor: "#E2E8F0", background: "white", color: "#374151" }}
             >
               <span className="inline-block w-4" aria-hidden="true">{on ? "✓" : ""}</span>{o.label}
@@ -193,8 +195,20 @@ async function callClaude(promptId, messages) {
   throw new Error("empty");
 }
 
-function CobaltLogo({ size = 34 }) {
-  return <img src={LOGO} alt="Cobalt Collective" width={size} height={size} style={{ objectFit: "contain", display: "block" }} />;
+// Line icons per the brand guide: consistent stroke, lightly rounded joins, and
+// the same color as the surrounding text (stroke="currentColor").
+const ICON_PATHS = {
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
+  flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
+};
+function Icon({ name, size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "inline-block", flexShrink: 0 }}>
+      {ICON_PATHS[name]}
+    </svg>
+  );
 }
 
 function CobaltSpinner({ size = 24 }) {
@@ -209,9 +223,10 @@ function StatusDot({ status }) {
 function Node({ data, label }) {
   const assumed = data?.status === "assumed";
   const color = assumed ? AMBER : COBALT;
+  const textColor = assumed ? AMBER_TEXT : COBALT;
   return (
     <div className="rounded-lg px-4 py-3 bg-white w-full" style={{ border: `2px solid ${color}` }}>
-      <div className="text-[10px] font-semibold uppercase tracking-wide mb-1" style={{ color }}>{label}</div>
+      <div className="text-[10px] font-semibold uppercase tracking-wide mb-1" style={{ color: textColor }}>{label}</div>
       <div className="text-[14px] leading-snug" style={{ color: INK }}>{data?.label || "—"}</div>
     </div>
   );
@@ -226,7 +241,7 @@ function Connector({ data }) {
         <line x1="11" y1="1" x2="11" y2="18" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
         <path d="M5.5 14 L11 20.5 L16.5 14" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <div className="text-[11px] leading-tight" style={{ color }}>{data?.label || ""}</div>
+      <div className="text-[11px] leading-tight" style={{ color: assumed ? AMBER_TEXT : COBALT }}>{data?.label || ""}</div>
     </div>
   );
 }
@@ -236,7 +251,7 @@ function Connector({ data }) {
 const BAND_ORDER = ["Not yet in place", "Emerging", "Established"];
 function bandColor(band) {
   if (band === "Established") return COBALT;
-  if (band === "Emerging") return AMBER;
+  if (band === "Emerging") return AMBER_TEXT;
   return "#9CA3AF"; // "Not yet in place" / unknown
 }
 function BandChip({ band }) {
@@ -311,7 +326,7 @@ function InfoTip({ text }) {
       <button
         onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
         className="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-bold"
-        style={{ background: open ? COBALT : "#DBEAFE", color: open ? "white" : COBALT }}
+        style={{ background: open ? COBALT : "#E1E3F9", color: open ? "white" : COBALT }}
         aria-label="What would move this up a level"
         aria-expanded={open}
         type="button"
@@ -346,7 +361,7 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="rounded-xl border p-4 text-center" style={{ borderColor: "#FBD5B5", background: "#FFF7ED" }}>
-          <p className="text-sm font-semibold" style={{ color: AMBER }}>Something went wrong displaying your results.</p>
+          <p className="text-sm font-semibold" style={{ color: AMBER_TEXT }}>Something went wrong displaying your results.</p>
           <p className="text-xs mt-1" style={{ color: "#6B7280" }}>Your session was still saved. Try regenerating, or reach out to Cobalt and we'll follow up.</p>
           {this.props.onRetry && (
             <button onClick={this.props.onRetry} className="mt-3 text-xs font-semibold px-4 py-2 rounded-lg text-white" style={{ background: COBALT }}>Try again</button>
@@ -370,8 +385,8 @@ function PhaseTracker({ phase }) {
     <div className="flex items-center px-4 sm:px-5 py-2.5 border-b border-slate-100">
       {PHASES.map((p, i) => {
         const state = i < phase ? "done" : i === phase ? "current" : "todo";
-        const circleBg = state === "current" ? COBALT : state === "done" ? "#EAF3FB" : "#F3F4F6";
-        const circleBd = state === "current" ? COBALT : state === "done" ? "#85B7EB" : "#E5E7EB";
+        const circleBg = state === "current" ? COBALT : state === "done" ? "#E1E3F9" : "#F3F4F6";
+        const circleBd = state === "current" ? COBALT : state === "done" ? "#9199F3" : "#E5E7EB";
         const labelColor = state === "current" ? INK : state === "done" ? "#6B7280" : "#B4B7BD";
         const labelWeight = state === "current" ? 600 : 400;
         return (
@@ -382,7 +397,7 @@ function PhaseTracker({ phase }) {
                 style={{ width: 22, height: 22, background: circleBg, border: `1.5px solid ${circleBd}` }}
               >
                 {state === "done" ? (
-                  <span style={{ color: "#2F6FB0", fontSize: 12, lineHeight: 1 }}>✓</span>
+                  <span style={{ color: "#000DA8", fontSize: 12, lineHeight: 1 }}>✓</span>
                 ) : (
                   <span style={{ color: state === "current" ? "white" : "#B4B7BD", fontSize: 10, fontWeight: 700, lineHeight: 1 }}>{i + 1}</span>
                 )}
@@ -390,7 +405,7 @@ function PhaseTracker({ phase }) {
               <div style={{ fontSize: 10, lineHeight: 1.15, textAlign: "center", color: labelColor, fontWeight: labelWeight }}>{p.label}</div>
             </div>
             {i < PHASES.length - 1 && (
-              <div className="flex-1" style={{ height: 1.5, background: i < phase ? "#85B7EB" : "#E5E7EB", margin: "0 2px", position: "relative", top: -9 }} />
+              <div className="flex-1" style={{ height: 1.5, background: i < phase ? "#9199F3" : "#E5E7EB", margin: "0 2px", position: "relative", top: -9 }} />
             )}
           </React.Fragment>
         );
@@ -461,7 +476,7 @@ function normalizeAiOutput(a) {
     artifactsClaimed: aiMediated && Array.isArray(a.artifactsClaimed) ? a.artifactsClaimed.map(String) : [],
   };
 }
-const aiFlagColor = (flag) => (flag === 3 ? COBALT : flag === 2 ? AMBER : "#9CA3AF");
+const aiFlagColor = (flag) => (flag === 3 ? COBALT : flag === 2 ? AMBER_TEXT : "#9CA3AF");
 function AiOutputCard({ ai }) {
   if (!ai?.aiMediated || ai.flag == null) return null;
   const c = aiFlagColor(ai.flag);
@@ -526,9 +541,10 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
     const contentW = pageW - margin * 2;
     let y = margin;
 
-    const COBALT_RGB = [59, 130, 246];
-    const AMBER_RGB = [217, 119, 6];
-    const INK_RGB = [31, 41, 55];
+    const COBALT_RGB = [29, 46, 251];
+    const AMBER_RGB = [231, 154, 39];
+    const AMBER_TEXT_RGB = [157, 98, 12];
+    const INK_RGB = [37, 33, 42];
     const GRAY_RGB = [107, 114, 128];
     const GREEN_RGB = [21, 128, 61];
 
@@ -672,7 +688,7 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
       const isFocus = focus === key;
       gap(3);
       text(`${label} — ${c.band || "—"}${isFocus ? "  (where to focus)" : ""}`, margin + 8, {
-        size: 9, color: isFocus ? AMBER_RGB : INK_RGB, style: "bold", maxW: contentW - 8,
+        size: 9, color: isFocus ? AMBER_TEXT_RGB : INK_RGB, style: "bold", maxW: contentW - 8,
       });
       if (c.strength) { gap(1); text(`Strength: ${c.strength}`, margin + 8, { size: 8.5, color: GRAY_RGB, maxW: contentW - 8 }); }
       if (c.opportunity) { gap(1); text(`Opportunity: ${c.opportunity}`, margin + 8, { size: 8.5, color: COBALT_RGB, style: "italic", maxW: contentW - 8 }); }
@@ -774,8 +790,8 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
     const contentW = pageW - margin * 2;
     let y = margin;
 
-    const COBALT_RGB = [59, 130, 246];
-    const INK_RGB = [31, 41, 55];
+    const COBALT_RGB = [29, 46, 251];
+    const INK_RGB = [37, 33, 42];
     const GRAY_RGB = [107, 114, 128];
 
     // jsPDF's Helvetica mangles many Unicode characters; convert to ASCII first.
@@ -829,11 +845,11 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
   return (
     <div className="space-y-6">
       {d.causalStudy?.isTopPriority && (
-        <div className="rounded-xl p-4" style={{ border: `2px solid ${COBALT}`, background: "#F4F8FE" }}>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full" style={{ color: "#1D4ED8", background: "#DBEAFE" }}>
-            ⚑ Highest priority
+        <div className="rounded-xl p-4" style={{ border: `2px solid ${COBALT}`, background: "#F3F3FC" }}>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full" style={{ color: "#000DA8", background: "#E1E3F9" }}>
+            <Icon name="flag" size={12} /> Highest priority
           </span>
-          <h2 className="text-lg font-bold mt-2 mb-1" style={{ color: INK }}>Commission an independent, third-party causal impact study</h2>
+          <h2 className="font-display text-xl font-medium mt-2 mb-1" style={{ color: NAVY }}>Commission an independent, third-party causal impact study</h2>
           {d.causalStudy.rationale && (
             <p className="text-sm leading-relaxed mb-3" style={{ color: "#374151" }}>{d.causalStudy.rationale}</p>
           )}
@@ -844,7 +860,7 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
             className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg text-white"
             style={{ background: COBALT }}
           >
-            📅 Book a 30-minute study scoping call
+            <Icon name="calendar" /> Book a 30-minute study scoping call
           </a>
           <p className="text-[12px] mt-2" style={{ color: "#4B5563" }}>Cobalt will help you scope the study and choose an evaluator. This is different work from the internal measurement below.</p>
           <p className="text-[11px] mt-2" style={{ color: "#6B7280" }}>
@@ -861,7 +877,7 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
               <button
                 onClick={downloadTranscript}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border"
-                style={{ color: COBALT, borderColor: "#BFDBFE", background: "white" }}
+                style={{ color: COBALT, borderColor: "#C2C6F5", background: "white" }}
                 title="Download the full conversation transcript as a PDF"
               >
                 ⬇ Download conversation
@@ -870,7 +886,7 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
             <button
               onClick={downloadPdf}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border"
-              style={{ color: COBALT, borderColor: "#BFDBFE", background: "white" }}
+              style={{ color: COBALT, borderColor: "#C2C6F5", background: "white" }}
               title="Download a PDF copy to keep"
             >
               ⬇ Download PDF
@@ -915,7 +931,7 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
               return (
                 <div key={key}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold" style={{ color: isFocus ? AMBER : INK }}>
+                    <span className="text-[11px] font-semibold" style={{ color: isFocus ? AMBER_TEXT : INK }}>
                       {name}{isFocus ? " · where to focus" : ""}
                     </span>
                     <BandChip band={comp.band} />
@@ -948,7 +964,7 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
       <AiOutputCard ai={d.aiOutput} />
 
       {(d.evidence?.demandFit || d.evidence?.standard) && (
-        <div className="rounded-xl border p-4" style={{ borderColor: "#BFDBFE", background: "#F8FAFF" }}>
+        <div className="rounded-xl border p-4" style={{ borderColor: "#C2C6F5", background: "#F3F3FC" }}>
           <div className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: INK }}>How well your evidence matches what others expect</div>
           {(d.evidence?.audience || d.evidence?.standard) && (
             <p className="text-[11px] mb-1.5" style={{ color: "#6B7280" }}>
@@ -983,7 +999,7 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
             const isOpen = !!expanded[i];
             const hasExamples = Array.isArray(o.examples) && o.examples.length > 0;
             return (
-              <div key={i} className="rounded-xl border border-slate-200 overflow-hidden transition-colors hover:border-blue-300">
+              <div key={i} className="rounded-xl border border-slate-200 overflow-hidden transition-colors hover:border-[#9199F3]">
                 <button
                   onClick={() => toggle(i)}
                   aria-expanded={isOpen}
@@ -1047,8 +1063,8 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
       <UsefulnessCard onFeedback={onFeedback} />
 
       {!d.causalStudy?.isTopPriority && (
-      <div className="rounded-xl p-4" style={{ background: "#EFF4FF" }}>
-        <div className="text-[15px] font-bold" style={{ color: INK }}>Get help turning this plan into reality</div>
+      <div className="rounded-xl p-4" style={{ background: "#E1E3F9" }}>
+        <div className="font-display text-[17px] font-medium" style={{ color: NAVY }}>Get help turning this plan into reality</div>
         <p className="text-[12px] leading-relaxed mt-1 mb-3" style={{ color: "#4B5563" }}>
           Cobalt Collective helps early-stage education, health, and workforce teams build impact measurement into operations to make effective solutions that serve their users well.
         </p>
@@ -1059,7 +1075,7 @@ function Deliverable({ d, onEmailSubmit, onFeedback, messages = [] }) {
           className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg text-white"
           style={{ background: COBALT }}
         >
-          📅 Book a meeting with Cobalt
+          <Icon name="calendar" /> Book a meeting with Cobalt
         </a>
         <p className="text-[12px] mt-3" style={{ color: "#4B5563" }}>
           Book a short call — a member of the Cobalt team will help you turn this into a plan. No cost, no obligation.
@@ -1142,7 +1158,7 @@ function LeadForm({ type, onBack, onStartChat }) {
       </div>
       <input type="email" value={f.email} onChange={set("email")} placeholder="you@organization.org" autoComplete="email" className={inputCls} style={{ color: INK }} />
       {emailOk && isFreeEmail(f.email) && (
-        <p className="text-[11px] -mt-1 px-1" style={{ color: AMBER }}>A work email helps us follow up, but this one works too.</p>
+        <p className="text-[11px] -mt-1 px-1" style={{ color: AMBER_TEXT }}>A work email helps us follow up, but this one works too.</p>
       )}
       <input value={f.organization} onChange={set("organization")} placeholder="Organization" autoComplete="organization" className={inputCls} style={{ color: INK }} />
       {isMsg && (
@@ -1153,7 +1169,7 @@ function LeadForm({ type, onBack, onStartChat }) {
       <button onClick={submit} disabled={!ready || busy} className="px-6 py-2.5 rounded-xl text-white text-sm font-semibold disabled:opacity-40" style={{ background: COBALT }}>
         {busy ? "Sending…" : isMsg ? "Send message" : "Subscribe"}
       </button>
-      {err && <p className="text-[12px] text-center" style={{ color: AMBER }}>{err}</p>}
+      {err && <p className="text-[12px] text-center" style={{ color: AMBER_TEXT }}>{err}</p>}
       <p className="text-[10.5px] text-center leading-snug" style={{ color: "#9CA3AF" }}>
         See our <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="underline">Privacy Policy</a>.
       </p>
@@ -1164,7 +1180,7 @@ function LeadForm({ type, onBack, onStartChat }) {
 
 function Offramp({ onResume }) {
   return (
-    <div className="rounded-xl p-4" style={{ background: "#EFF4FF" }}>
+    <div className="rounded-xl p-4" style={{ background: "#E1E3F9" }}>
       <div className="text-[15px] font-bold" style={{ color: INK }}>
         This tool is built for a different focus
       </div>
@@ -1496,15 +1512,13 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex justify-center p-3 sm:p-6">
+    <div className="min-h-screen bg-[#F7F6FA] flex justify-center p-3 sm:p-6">
       <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col" style={{ height: "88vh" }}>
         <div className="px-5 py-3 flex items-center justify-between border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <CobaltLogo size={34} />
-            <div>
-              <div className="font-bold text-sm" style={{ color: INK }}>Cobalt Collective</div>
-              <div className="text-[11px]" style={{ color: "#9CA3AF" }}>Impact Discovery</div>
-            </div>
+            <img src="/cobalt-logo-horizontal.svg" alt="Cobalt Collective" style={{ height: 22, width: "auto", display: "block" }} />
+            <span className="h-5 w-px bg-slate-200" aria-hidden="true" />
+            <span className="text-[12px]" style={{ color: "#898290" }}>Impact Discovery</span>
           </div>
           {(deliverable || messages.length > 1) && (
             <button onClick={restart} className="text-[11px] font-medium" style={{ color: COBALT }}>Start over</button>
@@ -1515,20 +1529,19 @@ export default function App() {
 
         {!started ? (
           <div className="flex-1 overflow-y-auto flex flex-col items-center justify-start px-8 py-8 text-center">
-            <CobaltLogo size={48} />
-            <h2 className="mt-4 text-xl font-bold leading-tight max-w-md" style={{ color: INK }}>{landingView === "choose" ? "Get started" : "Want to measure your solution's impact but not sure where to start?"}</h2>
+            <h2 className="mt-2 font-display text-2xl font-normal leading-tight max-w-md" style={{ color: NAVY }}>{landingView === "choose" ? "Get started" : "Want to measure your solution's impact but not sure where to start?"}</h2>
             {landingView === "choose" && (
               <>
                 <div className="mt-4 w-full max-w-md grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                  <div className="rounded-xl border-2 p-4 flex flex-col" style={{ borderColor: COBALT, background: "#F4F8FE" }}>
-                    <div className="text-[14px] font-bold" style={{ color: INK }}>Map your impact</div>
+                  <div className="rounded-xl border-2 p-4 flex flex-col" style={{ borderColor: COBALT, background: "#F3F3FC" }}>
+                    <div className="font-display text-[16px] font-medium" style={{ color: NAVY }}>Map your impact</div>
                     <p className="mt-1 text-[12px] leading-snug flex-1" style={{ color: "#4B5563" }}>A free, 10-minute guided conversation. Walk away with a draft impact model and a measurement plan.</p>
                     <button onClick={() => setLandingView("gate")} className="mt-3 px-4 py-2 rounded-xl text-white text-sm font-semibold" style={{ background: COBALT }}>Start →</button>
                   </div>
                   <div className="rounded-xl border-2 border-slate-200 p-4 flex flex-col">
-                    <div className="text-[14px] font-bold" style={{ color: INK }}>Stay in the loop</div>
+                    <div className="font-display text-[16px] font-medium" style={{ color: NAVY }}>Stay in the loop</div>
                     <p className="mt-1 text-[12px] leading-snug flex-1" style={{ color: "#4B5563" }}>Occasional updates, tools, and resources from Cobalt.</p>
-                    <button onClick={() => setLandingView("subscribe")} className="mt-3 px-4 py-2 rounded-xl text-sm font-semibold border" style={{ color: COBALT, borderColor: "#BFDBFE", background: "white" }}>Subscribe</button>
+                    <button onClick={() => setLandingView("subscribe")} className="mt-3 px-4 py-2 rounded-xl text-sm font-semibold border" style={{ color: COBALT, borderColor: "#C2C6F5", background: "white" }}>Subscribe</button>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12px]">
@@ -1655,7 +1668,7 @@ export default function App() {
                     </button>
                   </div>
                 )}
-                {gateError && <p className="mt-3 text-[12px]" style={{ color: AMBER }}>{gateError}</p>}
+                {gateError && <p className="mt-3 text-[12px]" style={{ color: AMBER_TEXT }}>{gateError}</p>}
                 {gateStep === "form" && !directStart && (
                   <button onClick={() => { setLandingView("choose"); setGateError(""); }} className="mt-3 text-[11px] underline" style={{ color: "#9CA3AF" }}>← Back</button>
                 )}
@@ -1720,8 +1733,8 @@ export default function App() {
                   <button
                     key={i}
                     onClick={() => submit(opt)}
-                    className="text-[13px] px-3 py-1.5 rounded-full border transition-colors hover:bg-blue-50"
-                    style={{ color: COBALT, borderColor: "#BFDBFE", background: "white" }}
+                    className="text-[13px] px-3 py-1.5 rounded-full border transition-colors hover:bg-[#F3F3FC]"
+                    style={{ color: COBALT, borderColor: "#C2C6F5", background: "white" }}
                   >
                     {opt}
                   </button>
@@ -1751,7 +1764,7 @@ export default function App() {
 
           {deliverable && <div ref={deliverableRef}><ErrorBoundary onRetry={generate}><Deliverable d={deliverable} onEmailSubmit={saveEmail} onFeedback={saveFeedback} messages={messages} /></ErrorBoundary></div>}
 
-          {error && <div className="text-center text-xs" style={{ color: AMBER }}>{error}</div>}
+          {error && <div className="text-center text-xs" style={{ color: AMBER_TEXT }}>{error}</div>}
         </div>
         )}
 
@@ -1767,11 +1780,11 @@ export default function App() {
                 <button
                   onClick={toggleMic}
                   className="rounded-xl px-3 py-2.5 text-sm font-semibold border shrink-0"
-                  style={listening ? { background: "#FEE2E2", color: "#B91C1C", borderColor: "#FCA5A5" } : { background: "white", color: COBALT, borderColor: "#BFDBFE" }}
+                  style={listening ? { background: "#FEE2E2", color: "#B91C1C", borderColor: "#FCA5A5" } : { background: "white", color: COBALT, borderColor: "#C2C6F5" }}
                   title={listening ? "Stop dictation" : "Dictate your answer"}
                   aria-pressed={listening}
                 >
-                  {listening ? "● Rec" : "🎤"}
+                  {listening ? "● Rec" : <Icon name="mic" size={16} />}
                 </button>
               )}
               <button onClick={send} disabled={loading || !input.trim()} className="rounded-xl px-4 py-2.5 text-white text-sm font-semibold disabled:opacity-40" style={{ background: COBALT }}>Send</button>
